@@ -1,5 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api';
 
+import { cancelHungPolls } from './polling-watchdog.js';
+
 /**
  * Creates and configures a Telegram bot instance.
  * Uses long-polling mode for simple deployment without a public HTTPS endpoint.
@@ -14,6 +16,7 @@ export function createTelegramBot(token, logger) {
   }
 
   const bot = new TelegramBot(token, { polling: false });
+  cancelHungPolls({ bot, logger });
 
   /**
    * Starts the bot polling loop.
