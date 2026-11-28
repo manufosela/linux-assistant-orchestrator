@@ -24,3 +24,68 @@ export function cancelHungPolls({ bot, logger, requestMarginMs = 30_000 }) {
     return pending.finally(() => clearTimeout(hangTimer));
   };
 }
+
+/**
+ * Alerts once when no poll has succeeded for `alertAfterMs` (failing polls keep
+ * the loop alive but still leave the bot deaf), and logs the recovery.
+ * Every successful `bot.getUpdates` is the heartbeat; `.then` keeps the
+ * library's promise cancellable.
+ *
+ * @param {{ bot: { getUpdates: Function }, logger: import('pino').Logger,
+ *   onStalled: (info: { minutes: number }) => Promise<void>,
+ *   alertAfterMs?: number, checkIntervalMs?: number, now?: () => number }} deps
+ * @returns {{ start: () => void, stop: () => void, check: () => Promise<void> }}
+ */
+export function alertWhenPollingStalls({
+  bot,
+  logger,
+  onStalled,
+  alertAfterMs = 600_000,
+  checkIntervalMs = 60_000,
+  now = Date.now,
+}) {
+  let lastPollAt = now();
+  let alerted = false;
+  let timer = null;
+
+  const getUpdates = bot.getUpdates.bind(bot);
+  bot.getUpdates = (form) =>
+    getUpdates(form).then((updates) => {
+      lastPollAt = now();
+      return updates;
+    });
+
+  async function check() {
+    const staleMs = now() - lastPollAt;
+    if (staleMs <= alertAfterMs) {
+      if (alerted) logger.info('Telegram polling recovered');
+      alerted = false;
+      return;
+    }
+    if (alerted) return;
+    alerted = true;
+    const minutes = Math.round(staleMs / 60_000);
+    logger.error({ minutes }, 'Telegram polling stalled: no messages received');
+    try {
+      await onStalled({ minutes });
+    } catch (error) {
+      logger.error({ err: error.message }, 'Could not send the Telegram polling alert');
+    }
+  }
+
+  function start() {
+    stop();
+    lastPollAt = now();
+    timer = setInterval(() => {
+      check().catch((error) => logger.error({ err: error.message }, 'Telegram polling watchdog failed'));
+    }, checkIntervalMs);
+    timer.unref?.();
+  }
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+  }
+
+  return { start, stop, check, isRunning: () => timer !== null };
+}

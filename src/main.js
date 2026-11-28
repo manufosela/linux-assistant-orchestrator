@@ -435,7 +435,18 @@ async function main() {
   let telegramNotificationChannel = null;
 
   if (config.telegram.botToken) {
-    const { bot: telegramBot, start, stop } = createTelegramBot(config.telegram.botToken, logger);
+    const { bot: telegramBot, start, stop } = createTelegramBot(config.telegram.botToken, logger, {
+      // notificationService is declared below; the watchdog only calls this minutes after start.
+      onPollingStalled: ({ minutes }) =>
+        notificationService.sendNotification({
+          text:
+            `⚠️ LUIS lleva ${minutes} minutos sin recibir tus mensajes de Telegram. ` +
+            'Sigue enviando avisos, pero no lee lo que le escribes. ' +
+            'Si no se arregla solo, reinicia el contenedor luis en el A6.',
+          level: 'warn',
+          urgent: true,
+        }),
+    });
     bot = telegramBot;
     telegramStop = stop;
 
