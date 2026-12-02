@@ -24,8 +24,8 @@ describe('loadConfig — cluster validation', () => {
     }
   });
 
-  it('lanza si el watcher está activo y faltan IPs', () => {
-    assert.throws(() => loadConfig(NO_ENV), /CLUSTER_N2_IP, CLUSTER_N3_IP, CLUSTER_N4_IP/);
+  it('lanza si el watcher está activo y falta la IP de n2', () => {
+    assert.throws(() => loadConfig(NO_ENV), /CLUSTER_N2_IP is not set/);
   });
 
   it('no lanza si el watcher está desactivado', () => {
@@ -34,10 +34,8 @@ describe('loadConfig — cluster validation', () => {
     assert.equal(config.cluster.enabled, false);
   });
 
-  it('no lanza cuando se proporcionan las 3 IPs', () => {
+  it('no lanza con solo la IP de n2 (n3 y n4 dados de baja)', () => {
     process.env.CLUSTER_N2_IP = '10.0.0.1';
-    process.env.CLUSTER_N3_IP = '10.0.0.2';
-    process.env.CLUSTER_N4_IP = '10.0.0.3';
     const config = loadConfig(NO_ENV);
     assert.equal(config.cluster.enabled, true);
     assert.equal(config.cluster.n2Ip, '10.0.0.1');

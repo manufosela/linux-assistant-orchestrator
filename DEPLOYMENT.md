@@ -112,8 +112,6 @@ is enabled, `Cluster watcher started`.
 | `HA_AGENT_ID` | no | — | HA conversation agent entity |
 | `CLUSTER_ENABLED` | no | `false` (compose) | Enable the cluster watcher |
 | `CLUSTER_N2_IP` | if cluster | — | IP of node n2 |
-| `CLUSTER_N3_IP` | if cluster | — | IP of node n3 |
-| `CLUSTER_N4_IP` | if cluster | — | IP of node n4 |
 | `PROMETHEUS_ENABLED` | no | `false` | Enable on-demand "is anything down?" checks |
 | `PROMETHEUS_BASE_URL` | if prometheus | — | Prometheus base URL, e.g. `http://<ip>:9090` |
 | `PROMETHEUS_TIMEOUT_MS` | no | `8000` | Prometheus query timeout |
@@ -139,7 +137,8 @@ The same applies to `PROMETHEUS_BASE_URL` when `PROMETHEUS_ENABLED` is not
 
 ## 7. Cluster watcher topology
 
-The watcher probes 8 services across 3 nodes every 60s (single retry after 30s
+The watcher probes 3 services on node n2 every 60s (n3 and n4 were
+decommissioned) (single retry after 30s
 before alerting, no notification spam, alert on fall **and** recovery):
 
 | Node | Service | Port | Check |
@@ -147,11 +146,6 @@ before alerting, no notification spam, alert on fall **and** recovery):
 | n2 | LiteLLM | 8080 | `GET /health/liveliness` → 200 |
 | n2 | Ollama | 11434 | `GET /api/tags` → 200 |
 | n2 | Open WebUI | 3000 | `GET /` → 200 |
-| n3 | Ollama | 11434 | `GET /api/tags` → 200 |
-| n3 | n8n | 5678 | `GET /healthz` → 200 |
-| n4 | Ollama | 11434 | `GET /api/tags` → 200 |
-| n4 | Qdrant | 6333 | `GET /healthz` → 200 |
-| n4 | Postgres | 5432 | TCP connect |
 
 CLI: `luis cluster status` (live table) / `luis cluster history` (last 10
 incidents). Telegram: `/cluster`, `/cluster historial`, or natural language

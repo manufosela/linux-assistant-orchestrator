@@ -583,7 +583,7 @@ function registerCommands(deps) {
       renderer.error(`Cluster status: ${error?.message ?? 'error desconocido'}`);
       return { exitCode: 1 };
     }
-  }, { description: 'Estado en vivo de los servicios del cluster (n2/n3/n4)' });
+  }, { description: 'Estado en vivo de los servicios del cluster (n2)' });
 
   router.register('cluster history', async ({ renderer }) => {
     if (!clusterStatus) {
