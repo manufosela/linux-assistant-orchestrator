@@ -67,8 +67,6 @@ services:
       # --- Cluster watcher (optional; required IPs when enabled) ---
       CLUSTER_ENABLED: ${CLUSTER_ENABLED:-false}
       CLUSTER_N2_IP: ${CLUSTER_N2_IP:-}
-      CLUSTER_N3_IP: ${CLUSTER_N3_IP:-}
-      CLUSTER_N4_IP: ${CLUSTER_N4_IP:-}
       # LUI-BUG-0010: el estado del watcher (state.json, derivado de este path)
       # DEBE vivir en el volumen persistente /data/config; si no, cada deploy
       # reinicia el contenedor con estado vacío y re-notifica los nodos ya caídos.

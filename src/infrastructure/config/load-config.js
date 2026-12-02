@@ -115,14 +115,13 @@ export function loadConfig(envPath = '.env') {
 
     cluster: {
       enabled: process.env.CLUSTER_ENABLED !== 'false',
-      // No hardcoded LAN: the node IPs are deployment-specific and must be
-      // provided when the watcher is enabled (validated below).
+      // No hardcoded LAN: the node IP is deployment-specific and must be
+      // provided when the watcher is enabled (validated below). n3 and n4 were
+      // decommissioned (LUI-TSK-0140).
       n2Ip: process.env.CLUSTER_N2_IP ?? '',
-      n3Ip: process.env.CLUSTER_N3_IP ?? '',
-      n4Ip: process.env.CLUSTER_N4_IP ?? '',
-      // LUI-TSK-0080: nodos silenciados por completo (apagados a propósito, p.ej.
-      // n4 pendiente de pasta térmica). Sus servicios no se sondean ni alertan.
-      // Lista separada por comas, p.ej. "n4" o "n4,n3". Vacío = monitoriza todo.
+      // LUI-TSK-0080: nodos silenciados por completo (apagados a propósito).
+      // Sus servicios no se sondean ni alertan. Lista separada por comas.
+      // Vacío = monitoriza todo.
       mutedNodes: (process.env.CLUSTER_MUTED_NODES ?? '')
         .split(',')
         .map((n) => n.trim())
@@ -458,7 +457,7 @@ export function loadConfig(envPath = '.env') {
  */
 function validateConfig(config) {
   if (config.cluster.enabled) {
-    const missing = ['n2Ip', 'n3Ip', 'n4Ip']
+    const missing = ['n2Ip']
       .filter((key) => !config.cluster[key])
       .map((key) => `CLUSTER_${key.replace('Ip', '').toUpperCase()}_IP`);
     if (missing.length > 0) {
@@ -512,7 +511,7 @@ function validateConfig(config) {
  * @property {string} assistantName
  * @property {{ botToken: string, allowedChatIds: string[], notifyChatId: string }} telegram
  * @property {{ webhookToken: string }} watchtower
- * @property {{ enabled: boolean, n2Ip: string, n3Ip: string, n4Ip: string, historyPath: string }} cluster
+ * @property {{ enabled: boolean, n2Ip: string, historyPath: string }} cluster
  * @property {{ enabled: boolean, baseUrl: string, timeoutMs: number }} prometheus
  * @property {{ watchPath: string, rulesPath: string, enableLlmClassification: boolean }} downloads
  * @property {{ path: string, notesPath: string, markitdownUrl: string, markitdownTimeoutMs: number, classifyModel: string, summariseModel: string, driveFolderId: string }} inbox
