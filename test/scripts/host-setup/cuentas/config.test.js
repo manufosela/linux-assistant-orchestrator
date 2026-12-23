@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ConfigError, parseConfig } from '../../../../scripts/host-setup/cuentas/config.js';
 
 const HOME = '/home/user';
@@ -113,5 +114,11 @@ describe('parseConfig', () => {
 
   it('requires an absolute home', () => {
     assert.throws(() => parseConfig('', { home: 'relativo' }), TypeError);
+  });
+
+  it('accepts the example shipped next to the code', () => {
+    const example = readFileSync(new URL('../../../../scripts/host-setup/cuentas/cuentas.example.conf', import.meta.url), 'utf8');
+
+    assert.deepEqual(parse(example).launchers.map(({ name }) => name), ['claude-empresa', 'claude-empresa2', 'claude-casa']);
   });
 });

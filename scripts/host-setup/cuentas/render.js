@@ -12,7 +12,7 @@ export const MARKER = 'cuentas:generado';
 const EXEC = 0o755;
 
 // Herramientas que se separan con variables de entorno; agy y gh van además por atajo.
-const ENV_BY_TOOL = {
+export const ENV_BY_TOOL = {
   claude: (dir) => ({ CLAUDE_CONFIG_DIR: dir }),
   codex: (dir) => ({ CODEX_HOME: dir }),
   gh: (dir) => ({ GH_CONFIG_DIR: dir }),
@@ -27,7 +27,7 @@ const AUTH_OVERRIDE_VARS = [
   'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY',
   'GEMINI_API_KEY', 'GOOGLE_API_KEY',
 ];
-const CLEARED_VARS = [
+export const CLEARED_VARS = [
   ...AUTH_OVERRIDE_VARS,
   'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GH_CONFIG_DIR', 'GH_HOST', ...GH_TOKEN_VARS,
   'GOOGLE_APPLICATION_CREDENTIALS', 'CUENTAS_LANZADOR',
