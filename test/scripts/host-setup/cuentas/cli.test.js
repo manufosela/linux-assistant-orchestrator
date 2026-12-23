@@ -42,6 +42,39 @@ describe('cuentas CLI', () => {
     assert.match(readFileSync(`${home}/.local/bin/claude-t`, 'utf8'), new RegExp(`${home}/real/claude`));
   });
 
+  it('shows per launcher the account of each tool and whether it has a session', () => {
+    const home = mkdtempSync(join(tmpdir(), 'cuentas-cli-'));
+    mkdirSync(`${home}/.claude-t`);
+    writeFileSync(`${home}/.claude-t/.credentials.json`, '{}');
+    mkdirSync(`${home}/real`);
+    writeFileSync(`${home}/real/gh`, '#!/bin/sh\n[ "$GH_CONFIG_DIR" = "$HOME/.gh-t" ] && [ "$6" = manu-t ] && [ -z "$GH_TOKEN" ]\n', { mode: 0o755 });
+    writeFileSync(`${home}/c.conf`, 'cuenta claude t ~/.claude-t\ncuenta gh manu-t ~/.gh-t\nlanzador claude-t claude=t gh=manu-t\n');
+
+    const result = spawnSync(process.execPath, [CLI, 'estado', '--config', `${home}/c.conf`], {
+      env: { HOME: home, PATH: `${home}/real:/usr/bin:/bin`, GH_TOKEN: 'heredado' },
+      encoding: 'utf8',
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^claude-t\n {2}claude +t +sesión: sí\n {2}codex +\(nativa\) +sesión: no\n/);
+    assert.match(result.stdout, / {2}gh +manu-t +sesión: sí\n/);
+  });
+
+  it('lets gh resolve its native dir, XDG_CONFIG_HOME included, for a launcher on native gh', () => {
+    const home = mkdtempSync(join(tmpdir(), 'cuentas-cli-'));
+    mkdirSync(`${home}/real`);
+    writeFileSync(`${home}/real/gh`, '#!/bin/sh\n[ -z "${GH_CONFIG_DIR+x}" ] && [ "$XDG_CONFIG_HOME" = /xdg ] && [ $# = 4 ]\n', { mode: 0o755 });
+    writeFileSync(`${home}/c.conf`, 'lanzador claude-n\n');
+
+    const result = spawnSync(process.execPath, [CLI, 'estado', '--config', `${home}/c.conf`], {
+      env: { HOME: home, PATH: `${home}/real:/usr/bin:/bin`, XDG_CONFIG_HOME: '/xdg', GH_CONFIG_DIR: '/otra' },
+      encoding: 'utf8',
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, / {2}gh +\(nativa\) +sesión: sí\n/);
+  });
+
   it('reports a bad config with its line and exits 1', () => {
     const home = mkdtempSync(join(tmpdir(), 'cuentas-cli-'));
     writeFileSync(`${home}/mala.conf`, 'lanzador claude\n');

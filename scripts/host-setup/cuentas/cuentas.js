@@ -3,14 +3,18 @@
  * cuentas (LUI-TSK-0143): aplica ~/.config/cuentas/cuentas.conf.
  *
  *   cuentas generar [--config <fichero>]   crea o rehace los lanzadores claude-X y sus atajos
+ *   cuentas estado  [--config <fichero>]   qué cuenta usa cada lanzador y si tiene sesión
  */
 
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { parseConfig } from './config.js';
 import { findRealBin, generate } from './generate.js';
+import { formatStatus, statusRows } from './status.js';
 
 const home = homedir();
-const USAGE = 'uso: cuentas generar [--config <fichero>]';
+const USAGE = 'uso: cuentas generar|estado [--config <fichero>]';
 
 // Solo dos formas: sin argumentos o «--config <fichero>». Cualquier otra cosa se rechaza, para no
 // aplicar sin querer la configuración por defecto.
@@ -28,7 +32,29 @@ const generar = (args) => {
   removed.forEach((file) => console.log(`borrado ${file} (ya no está en la configuración)`));
 };
 
-const COMMANDS = new Map([['generar', generar]]);
+// gh dice si su llavero tiene token para ese usuario sin enseñarlo; sin tokens heredados del entorno.
+const ghHasToken = (realGh, dir, account) => {
+  // Sin carpeta, la nativa: la que gh resuelva (XDG_CONFIG_HOME incluido), como en el lanzador.
+  const env = { ...process.env };
+  ['GH_CONFIG_DIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GH_HOST']
+    .forEach((name) => delete env[name]);
+  if (dir !== null) env.GH_CONFIG_DIR = dir;
+  const user = account === null ? [] : ['--user', account];
+  return spawnSync(realGh, ['auth', 'token', '--hostname', 'github.com', ...user], { env, stdio: 'ignore' }).status === 0;
+};
+
+const estado = (args) => {
+  const config = parseConfig(readFileSync(configPath(args), 'utf8'), { home });
+  const realGh = findRealBin('gh', { home, path: process.env.PATH ?? '' });
+  const probes = {
+    home,
+    exists: existsSync,
+    ghHasToken: (dir, account) => realGh !== undefined && ghHasToken(realGh, dir, account),
+  };
+  console.log(formatStatus(statusRows(config, probes)));
+};
+
+const COMMANDS = new Map([['generar', generar], ['estado', estado]]);
 
 const [command, ...args] = process.argv.slice(2);
 const run = COMMANDS.get(command);
