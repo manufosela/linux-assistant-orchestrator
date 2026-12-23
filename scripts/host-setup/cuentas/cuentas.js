@@ -4,17 +4,19 @@
  *
  *   cuentas generar [--config <fichero>]   crea o rehace los lanzadores claude-X y sus atajos
  *   cuentas estado  [--config <fichero>]   qué cuenta usa cada lanzador y si tiene sesión
+ *   cuentas login <herramienta> <cuenta> [--config <fichero>]   inicia sesión en esa cuenta
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { parseConfig } from './config.js';
 import { findRealBin, generate } from './generate.js';
+import { loginCommand } from './login.js';
 import { formatStatus, statusRows } from './status.js';
 
 const home = homedir();
-const USAGE = 'uso: cuentas generar|estado [--config <fichero>]';
+const USAGE = 'uso: cuentas generar|estado [--config <fichero>] · cuentas login <herramienta> <cuenta> [--config <fichero>]';
 
 // Solo dos formas: sin argumentos o «--config <fichero>». Cualquier otra cosa se rechaza, para no
 // aplicar sin querer la configuración por defecto.
@@ -54,7 +56,19 @@ const estado = (args) => {
   console.log(formatStatus(statusRows(config, probes)));
 };
 
-const COMMANDS = new Map([['generar', generar], ['estado', estado]]);
+// El login es interactivo: hereda la terminal y sale con lo que salga la herramienta.
+const login = ([tool, account, ...rest]) => {
+  if (tool === undefined || account === undefined) throw new Error(USAGE);
+  const config = parseConfig(readFileSync(configPath(rest), 'utf8'), { home });
+  const realBins = { [tool]: findRealBin(tool, { home, path: process.env.PATH ?? '' }) };
+  const { file, args, env, dir } = loginCommand(config, tool, account, { realBins, env: process.env });
+  if (dir !== null) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const result = spawnSync(file, args, { env, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
+};
+
+const COMMANDS = new Map([['generar', generar], ['estado', estado], ['login', login]]);
 
 const [command, ...args] = process.argv.slice(2);
 const run = COMMANDS.get(command);

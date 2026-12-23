@@ -75,6 +75,22 @@ describe('cuentas CLI', () => {
     assert.match(result.stdout, / {2}gh +\(nativa\) +sesión: sí\n/);
   });
 
+  it('runs the login of that tool in the dir of that account and exits with its status', () => {
+    const home = mkdtempSync(join(tmpdir(), 'cuentas-cli-'));
+    mkdirSync(`${home}/real`);
+    writeFileSync(`${home}/real/codex`, '#!/bin/sh\necho "$CODEX_HOME $*"\nexit 3\n', { mode: 0o755 });
+    writeFileSync(`${home}/c.conf`, 'cuenta codex t ~/.codex-t\n');
+
+    const result = spawnSync(process.execPath, [CLI, 'login', 'codex', 't', '--config', `${home}/c.conf`], {
+      env: { HOME: home, PATH: `${home}/real:/usr/bin:/bin`, CODEX_HOME: '/otra' },
+      encoding: 'utf8',
+    });
+
+    assert.equal(result.status, 3, result.stderr);
+    assert.equal(result.stdout, `${home}/.codex-t login\n`);
+    assert.match(run(['login', 'codex'], home).stderr, /uso: cuentas/);
+  });
+
   it('reports a bad config with its line and exits 1', () => {
     const home = mkdtempSync(join(tmpdir(), 'cuentas-cli-'));
     writeFileSync(`${home}/mala.conf`, 'lanzador claude\n');
